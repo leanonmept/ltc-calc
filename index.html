@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>장기요양·복지 기준 빠른 계산기</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2740">
+<meta name="description" content="2026년 노인장기요양 등급별 재가급여 월 한도액·본인부담금과 기초생활보장 중위소득·급여별 선정기준을 바로 계산합니다.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="복지 계산기">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="icon" href="./icons/icon-192.png">
+<style>
+:root{
+  --navy:#0f2740;
+  --navy-2:#1c3b58;
+  --teal:#0f766e;
+  --teal-2:#0d9488;
+  --teal-soft:#e7f4f1;
+  --ink:#111827;
+  --muted:#6b7280;
+  --line:#e6e9ee;
+  --bg:#f6f7f9;
+  --white:#ffffff;
+  --danger:#b42318;
+  --danger-soft:#fef3f2;
+  --radius:18px;
+  --shadow:0 1px 2px rgba(16,24,40,.04), 0 8px 24px -16px rgba(16,24,40,.18);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  font-size:15px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+
+/* ---------- header ---------- */
+.topbar{
+  position:sticky;top:0;z-index:20;
+  background:rgba(255,255,255,.92);
+  backdrop-filter:saturate(1.4) blur(10px);
+  -webkit-backdrop-filter:saturate(1.4) blur(10px);
+  border-bottom:1px solid var(--line);
+  padding:calc(12px + env(safe-area-inset-top,0px)) 18px 12px;
+}
+.topbar-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.brand-mark{
+  width:26px;height:26px;border-radius:8px;flex:0 0 auto;
+  background:linear-gradient(145deg,var(--navy),var(--teal));
+  display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;
+}
+.brand h1{
+  margin:0;font-size:15px;font-weight:700;letter-spacing:-.2px;color:var(--navy);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.minibar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:9px;background:var(--teal-soft);border-radius:10px;padding:6px 12px;
+  font-size:12px;font-weight:700;color:#0b5f59;letter-spacing:-.2px;
+}
+.minibar .mb-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#2f6d67}
+.minibar .mb-r{white-space:nowrap;color:var(--teal)}
+.minibar .mb-r b{font-size:15px;font-weight:800;letter-spacing:-.4px}
+.minibar.over{background:var(--danger-soft);color:var(--danger)}
+.minibar.over .mb-l{color:#a8665f}
+.minibar.over .mb-r{color:var(--danger)}
+.year-badge{
+  flex:0 0 auto;font-size:11px;font-weight:700;color:var(--teal);
+  background:var(--teal-soft);border-radius:999px;padding:4px 9px;
+  letter-spacing:.2px;
+}
+
+/* ---------- layout ---------- */
+.app{max-width:480px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom,0px))}
+.panel{display:none}
+.panel.on{display:block;animation:fade .18s ease-out}
+@keyframes fade{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+.block{margin:0 0 18px}
+.block-t{
+  margin:0 0 8px 2px;font-size:12px;font-weight:700;color:var(--muted);
+  letter-spacing:.3px;display:flex;align-items:center;gap:6px;
+}
+.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 2px 0;word-break:keep-all}
+
+/* ---------- chips ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  appearance:none;border:1px solid var(--line);background:var(--white);color:var(--navy);
+  font:inherit;font-size:13.5px;font-weight:600;letter-spacing:-.1px;
+  padding:10px 14px;border-radius:12px;min-height:44px;
+  display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:.14s ease;-webkit-tap-highlight-color:transparent;
+  box-shadow:0 1px 1px rgba(16,24,40,.03);
+}
+.chip:active{transform:scale(.97)}
+.chip[aria-pressed="true"]{
+  background:var(--navy);border-color:var(--navy);color:#fff;
+  box-shadow:0 6px 16px -12px rgba(15,39,64,.9);
+}
+.chip.wide{flex:1 1 calc(33.333% - 8px)}
+
+.types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.type{
+  appearance:none;font:inherit;text-align:left;cursor:pointer;
+  background:var(--white);border:1px solid var(--line);border-radius:14px;
+  padding:11px 12px;min-height:58px;display:flex;flex-direction:column;gap:2px;
+  transition:.14s ease;-webkit-tap-highlight-color:transparent;
+  box-shadow:0 1px 1px rgba(16,24,40,.03);
+}
+.type:active{transform:scale(.98)}
+.type b{font-size:13.5px;font-weight:700;color:var(--navy);letter-spacing:-.2px}
+.type span{font-size:12px;color:var(--muted);font-weight:600}
+.type[aria-pressed="true"]{
+  border-color:var(--teal);background:var(--teal-soft);
+  box-shadow:0 0 0 1px var(--teal) inset;
+}
+.type[aria-pressed="true"] b{color:var(--teal)}
+.type[aria-pressed="true"] span{color:var(--teal)}
+
+/* ---------- input ---------- */
+.card{
+  background:var(--white);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;box-shadow:var(--shadow);
+}
+.amount-row{display:flex;align-items:baseline;gap:6px;border-bottom:1.5px solid var(--line);padding-bottom:8px}
+.amount-row input{
+  flex:1 1 auto;min-width:0;width:100%;border:0;outline:0;background:transparent;
+  font:inherit;font-size:27px;font-weight:700;letter-spacing:-.6px;color:var(--navy);
+  font-variant-numeric:tabular-nums;padding:2px 0;
+}
+.amount-row input::placeholder{color:#c3c9d2;font-weight:600}
+.amount-row .unit{font-size:15px;font-weight:700;color:var(--muted);flex:0 0 auto;padding-bottom:3px}
+.amount-sub{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin-top:9px;font-size:12.5px;color:var(--muted)}
+.amount-sub b{color:var(--navy);font-weight:700;font-variant-numeric:tabular-nums}
+.amount-sub .warn{color:var(--danger);font-weight:700}
+.slider{
+  -webkit-appearance:none;appearance:none;width:100%;height:30px;margin:10px 0 2px;
+  background:transparent;cursor:pointer;display:block;
+}
+.slider::-webkit-slider-runnable-track{
+  height:6px;border-radius:99px;
+  background:linear-gradient(90deg,var(--teal) 0 var(--p,0%),#e9edf1 var(--p,0%) 100%);
+}
+.slider::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;
+  background:#fff;border:2px solid var(--teal);margin-top:-10px;
+  box-shadow:0 2px 8px rgba(15,118,110,.28);
+}
+.slider::-moz-range-track{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--teal) 0 var(--p,0%),#e9edf1 var(--p,0%) 100%)}
+.slider::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid var(--teal);box-shadow:0 2px 8px rgba(15,118,110,.28)}
+.quick{display:flex;gap:8px;margin-top:10px}
+.quick button{
+  flex:1 1 0;appearance:none;font:inherit;font-size:13.5px;font-weight:700;letter-spacing:-.2px;
+  padding:12px 10px;border-radius:12px;cursor:pointer;min-height:46px;
+  transition:.14s ease;-webkit-tap-highlight-color:transparent;
+}
+.quick .primary{background:var(--teal);border:1px solid var(--teal);color:#fff}
+.quick .primary:active{transform:scale(.98);background:var(--teal-2)}
+.quick .ghost{background:var(--white);border:1px solid var(--line);color:var(--navy)}
+.quick .ghost:active{transform:scale(.98);background:#f2f4f7}
+
+/* ---------- result ---------- */
+.result{
+  background:var(--white);border:1px solid var(--line);border-radius:22px;
+  padding:18px;box-shadow:var(--shadow);margin:0 0 18px;
+}
+.result.exceed{border-color:#f2c6c2;background:linear-gradient(180deg,#fffdfd,#fff)}
+.rc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.rc-kicker{font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.3px}
+.rc-limit{display:block;font-size:26px;font-weight:800;color:var(--navy);letter-spacing:-.8px;margin-top:2px}
+.rc-tag{
+  flex:0 0 auto;font-size:11.5px;font-weight:700;color:var(--teal);
+  background:var(--teal-soft);border-radius:999px;padding:5px 10px;white-space:nowrap;
+}
+.bar{position:relative;height:9px;border-radius:99px;background:#eef1f5;overflow:hidden;margin:14px 0 4px}
+.bar i{position:absolute;inset:0 auto 0 0;display:block;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--teal-2));transition:width .16s ease}
+.bar.over i{background:linear-gradient(90deg,#e8837a,#b42318)}
+.bar-meta{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-weight:600}
+.rc-rows{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}
+.rrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0}
+.rrow + .rrow{border-top:1px dashed #eef0f3}
+.rrow .k{font-size:13.5px;color:#374151;font-weight:600;min-width:0}
+.rrow .k small{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:1px}
+.rrow .v{font-size:16px;font-weight:700;color:var(--navy);white-space:nowrap}
+.rrow.key{background:var(--teal-soft);margin:6px -10px;padding:11px 10px;border-radius:12px;border-top:0}
+.rrow.key .k{color:var(--teal);font-weight:700}
+.rrow.key .v{color:var(--teal);font-size:19px;font-weight:800}
+.rrow.bad .v{color:var(--danger)}
+.rrow.bad .k{color:var(--danger)}
+.rrow.mute .v{color:var(--muted);font-weight:600}
+.note{
+  margin-top:12px;font-size:11.5px;line-height:1.55;color:var(--muted);
+  background:#f8fafb;border-radius:12px;padding:10px 12px;
+}
+.note b{color:var(--navy)}
+
+/* ---------- tables ---------- */
+.table-card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.tgroup + .tgroup{border-top:1px solid var(--line)}
+.tgroup h3{
+  margin:0;padding:11px 14px 9px;font-size:12px;font-weight:700;color:var(--navy);
+  background:#fbfcfd;letter-spacing:.2px;display:flex;justify-content:space-between;gap:8px;
+}
+.tgroup h3 span{color:var(--muted);font-weight:600}
+.trow{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,.92fr);gap:6px;padding:8px 14px;font-size:12.5px;align-items:center}
+.trow + .trow{border-top:1px solid #f2f4f6}
+.trow .c1{color:#374151;font-weight:600;min-width:0;white-space:normal;word-break:keep-all;line-height:1.3}
+.trow .c2,.trow .c3{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.trow .c2{color:var(--navy);font-weight:600}
+.trow .c3{color:var(--teal);font-weight:700}
+.trow.head{padding:7px 14px;background:#fff;border-top:1px solid var(--line);position:sticky;top:0}
+.trow.head span{font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.2px}
+.trow.head .c2,.trow.head .c3{font-size:10.5px;color:var(--muted);font-weight:700}
+.trow.single{grid-template-columns:1fr;font-size:12.5px}
+.trow.single .c1{white-space:normal}
+
+/* ---------- welfare ---------- */
+.wcard{
+  background:var(--white);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;box-shadow:var(--shadow);margin:0 0 12px;
+}
+.wcard .lbl{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.2px}
+.wcard .big{font-size:27px;font-weight:800;color:var(--navy);letter-spacing:-.8px;margin-top:3px}
+.wcard .big em{font-style:normal;font-size:14px;font-weight:700;color:var(--muted);margin-left:2px}
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.wbox{
+  background:var(--white);border:1px solid var(--line);border-radius:14px;padding:12px;
+  box-shadow:0 1px 2px rgba(16,24,40,.03);
+}
+.wbox .lbl{font-size:11.5px;font-weight:700;color:var(--muted)}
+.wbox .pct{font-size:10.5px;font-weight:700;color:var(--teal);background:var(--teal-soft);border-radius:6px;padding:1px 5px;margin-left:4px}
+.wbox .amt{font-size:16.5px;font-weight:800;color:var(--navy);letter-spacing:-.4px;margin-top:4px;font-variant-numeric:tabular-nums}
+.judge{margin-top:4px}
+.jrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0}
+.jrow + .jrow{border-top:1px dashed #eef0f3}
+.jrow .jk{display:flex;align-items:center;gap:7px;min-width:0;font-size:13.5px;font-weight:700;color:var(--navy);word-break:keep-all}
+.mark{
+  width:19px;height:19px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+  font-size:11px;font-weight:800;color:#fff;background:#d5dae1;
+}
+.mark.ok{background:var(--teal)}
+.mark.no{background:#c9cfd8}
+.jrow .jv{text-align:right;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.jrow .jv.ok{color:var(--teal)}
+.jrow.hit{background:var(--teal-soft);border-radius:12px;margin:2px -10px;padding:10px;}
+.jrow.hit .jk{color:var(--teal)}
+.verdict{
+  margin-top:10px;border-radius:14px;padding:13px 14px;font-size:13.5px;font-weight:700;line-height:1.45;word-break:keep-all;
+  background:#f4f6f8;color:var(--navy);border:1px solid var(--line);
+}
+.verdict.ok{background:var(--teal-soft);border-color:#cfe8e3;color:#0b5f59}
+.verdict.none{background:var(--danger-soft);border-color:#f6d7d3;color:var(--danger)}
+.verdict small{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:4px}
+.verdict.ok small{color:#3f7c76}
+.verdict.none small{color:#a8665f}
+
+/* ---------- footer ---------- */
+.src{margin:22px 2px 8px;font-size:11px;line-height:1.65;color:#8b93a1}
+.src h4{margin:0 0 6px;font-size:11px;color:#6b7280;letter-spacing:.2px}
+.src ul{margin:0;padding-left:14px}
+.src li{margin:0 0 3px}
+.src b{color:#5b6472}
+.src .warn{color:#98a0ad;margin-top:6px;display:block}
+
+/* ---------- bottom nav ---------- */
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;
+  background:rgba(255,255,255,.96);
+  backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);
+  border-top:1px solid var(--line);
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));
+  display:flex;gap:4px;max-width:480px;margin:0 auto;
+}
+.tab{
+  flex:1 1 0;appearance:none;background:transparent;border:0;font:inherit;cursor:pointer;
+  padding:7px 6px 6px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  color:var(--muted);transition:.14s ease;-webkit-tap-highlight-color:transparent;
+}
+.tab .ico{font-size:19px;line-height:1.15;filter:grayscale(1) opacity(.65)}
+.tab .lb{font-size:11px;font-weight:700;letter-spacing:-.2px}
+.tab[aria-selected="true"]{background:#f1f5f7;color:var(--navy)}
+.tab[aria-selected="true"] .ico{filter:none}
+@media (max-width:359px){
+  .amount-row input{font-size:23px}
+  .rc-limit{font-size:23px}
+  .trow{font-size:12px;padding:8px 11px}
+  .chip{padding:9px 11px;font-size:13px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-row">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">🧮</div>
+      <h1>장기요양·복지 기준 빠른 계산기</h1>
+    </div>
+    <span class="year-badge num">2026 기준</span>
+  </div>
+  <div class="minibar" id="minibar">
+    <span class="mb-l" id="mbLeft">1등급 · 일반</span>
+    <span class="mb-r num" id="mbRight">본인부담 <b>0원</b></span>
+  </div>
+</header>
+
+<main class="app">
+  <!-- ============ TAB 1 ============ -->
+  <section class="panel on" id="panel-ltc" role="tabpanel" aria-labelledby="tab-ltc">
+    <div class="block">
+      <h2 class="block-t">장기요양등급</h2>
+      <div class="chips" id="gradeChips"></div>
+    </div>
+
+    <div class="block">
+      <h2 class="block-t">본인부담 구분 <span style="font-weight:600;color:#9aa2ae">(공단이 직권 적용)</span></h2>
+      <div class="types" id="typeChips"></div>
+    </div>
+
+    <div class="block">
+      <h2 class="block-t">이번 달 재가급여 이용금액</h2>
+      <div class="card">
+        <div class="amount-row">
+          <input id="amount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="0" aria-label="이번 달 재가급여 이용금액(원)">
+          <span class="unit">원</span>
+        </div>
+        <div class="amount-sub">
+          <span>월 한도 <b id="limitText" class="num">-</b></span>
+          <span aria-hidden="true">·</span>
+          <span id="usageText">한도의 0%</span>
+        </div>
+        <input class="slider" id="slider" type="range" min="0" max="2512900" step="1000" value="0" aria-label="이용금액 슬라이더">
+        <div class="quick">
+          <button class="primary" id="fillBtn" type="button">한도 100% 채우기</button>
+          <button class="ghost" id="clearBtn" type="button">초기화</button>
+        </div>
+      </div>
+      <p class="hint">복지용구를 뺀 재가급여 기준 · 한도 초과분은 전액 본인부담</p>
+    </div>
+
+    <div class="result" id="result" aria-live="polite"></div>
+
+    <div class="block">
+      <h2 class="block-t">2026 수가 한눈에 <span id="gradeTag" style="color:#9aa2ae;font-weight:600"></span></h2>
+      <div class="table-card" id="summary"></div>
+    </div>
+
+    <div class="block">
+      <h2 class="block-t">한도를 늘려 주는 추가 산정</h2>
+      <div class="table-card">
+        <div class="trow single"><span class="c1">치매전담실 월 15일 이상(1일 8시간 이상) — 한도의 <b>50%</b> 범위</span></div>
+        <div class="trow single"><span class="c1">주·야간보호 월 15일 이상 — 1·2등급 <b>10%</b>, 3~5등급 <b>20%</b> 범위</span></div>
+        <div class="trow single"><span class="c1">인지지원등급 치매전담실 월 9일 이상 — <b>30%</b> 범위</span></div>
+        <div class="trow single"><span class="c1">가정방문형 통합재가서비스 — <b>10%</b> 범위(위 산정과 중복 없음)</span></div>
+      </div>
+      <p class="hint">가족인 요양보호사의 방문요양을 받은 달은 주·야간보호 추가 산정에서 빠집니다. 실제 적용은 이용 일수에 따라 기관과 함께 확인하세요.</p>
+    </div>
+
+    <div class="src">
+      <h4>출처 · 기준</h4>
+      <ul>
+        <li><b>월 한도액·수가</b>: 「장기요양급여 제공기준 및 급여비용 산정방법 등에 관한 고시」 제13조 (보건복지부고시 제2025-247호, 2026.1.1. 시행 / 제2026-189호 2026.10.1. 시행본 금액 동일)</li>
+        <li><b>본인부담률</b>: 노인장기요양보험법 제40조, 같은 법 시행령 제15조의8, 「장기요양 본인부담금 감경에 관한 고시」</li>
+        <li><b>가족요양비</b>: 같은 고시 제79조 — 월 240,450원</li>
+        <li>수가 확인: 고양특례시 2026년 장기요양 시설·재가급여 수가표(2026.1. 기준), 국민건강보험공단 노인장기요양보험 안내</li>
+      </ul>
+      <span class="warn">참고용입니다. 실제 청구액은 기관의 항목별 산정·가산과 식비 등 비급여에 따라 달라지며, 본인부담금은 원 미만을 버림(절사)했습니다.</span>
+    </div>
+  </section>
+
+  <!-- ============ TAB 2 ============ -->
+  <section class="panel" id="panel-welfare" role="tabpanel" aria-labelledby="tab-welfare">
+    <div class="block">
+      <h2 class="block-t">가구원 수</h2>
+      <div class="chips" id="houseChips"></div>
+    </div>
+
+    <div class="wcard">
+      <div class="lbl">2026년 기준 중위소득 (100%)</div>
+      <div class="big num" id="median">-</div>
+    </div>
+
+    <div class="wgrid" id="criteria"></div>
+    <p class="hint" id="critNote" style="display:none;margin:-4px 2px 14px"></p>
+
+    <div class="block">
+      <h2 class="block-t">월 소득인정액으로 바로 판별</h2>
+      <div class="card">
+        <div class="amount-row">
+          <input id="income" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="0" aria-label="월 소득인정액(원)">
+          <span class="unit">원</span>
+        </div>
+        <div class="amount-sub"><span>소득인정액 = 소득평가액 + 재산의 소득환산액</span></div>
+      </div>
+      <div class="wcard" style="margin-top:12px">
+        <div class="lbl" style="margin-bottom:4px">급여별 선정기준과 비교</div>
+        <div class="judge" id="judge"></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+      <p class="hint">기준금액 <b>이하</b>이면 신청 대상입니다. 실제 선정은 재산·부양의무자 등 추가 기준과 급여별 요건을 함께 봅니다.</p>
+    </div>
+
+    <div class="block">
+      <h2 class="block-t">7인 이상 가구</h2>
+      <div class="table-card">
+        <div class="trow"><span class="c1">7인 기준 중위소득</span><span class="c2 num">9,515,150</span><span class="c3">원</span></div>
+        <div class="trow"><span class="c1">8인 이상 1인 증가분</span><span class="c2 num">+959,198</span><span class="c3">원</span></div>
+      </div>
+      <p class="hint">8인 이상은 7인 기준에 6인·7인 차액(959,198원)을 1인마다 더해 산정합니다(예: 8인 10,474,348원). 급여별 기준은 같은 비율(32·40·48·50%)을 적용합니다.</p>
+    </div>
+
+    <div class="src">
+      <h4>출처 · 기준</h4>
+      <ul>
+        <li><b>기준 중위소득·생계·의료 선정기준</b>: 보건복지부고시 제2025-135호 「2026년 기준 중위소득 및 생계·의료급여 선정기준과 최저보장수준」 (2026.1.1. 시행)</li>
+        <li><b>급여별 선정기준(생계 32%·의료 40%·주거 48%·교육 50%)</b>: 보건복지부 기초생활보장 수급자선정기준 2026년 표</li>
+        <li><b>7인·8인 이상</b>: 보건복지부 기준 중위소득 안내(7인 9,515,150원, 8인 이상 1인당 959,198원 증가)</li>
+      </ul>
+      <span class="warn">참고용입니다. 선정 여부는 주민센터·복지로에서 확인하세요.</span>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" role="tablist" aria-label="계산기 탭">
+  <button class="tab" id="tab-ltc" role="tab" aria-selected="true" aria-controls="panel-ltc" type="button">
+    <span class="ico" aria-hidden="true">🏥</span><span class="lb">장기요양 한도</span>
+  </button>
+  <button class="tab" id="tab-welfare" role="tab" aria-selected="false" aria-controls="panel-welfare" type="button">
+    <span class="ico" aria-hidden="true">📊</span><span class="lb">수급·중위소득</span>
+  </button>
+</nav>
+
+<script>
+"use strict";
+
+/* =========================================================
+   2026년 기준 데이터
+   ========================================================= */
+const LTC = {
+  g1:  { label:"1등급",       limit:2512900,
+         night:[41820,56060,69730,76820,82370], short:74060, facility:93070 },
+  g2:  { label:"2등급",       limit:2331200,
+         night:[38720,51930,64590,71160,76310], short:68580, facility:86340 },
+  g3:  { label:"3등급",       limit:1528200,
+         night:[35740,47940,59640,65750,70500], short:63350, facility:81540 },
+  g4:  { label:"4등급",       limit:1409700,
+         night:[34120,46300,58010,64090,68860], short:61680, facility:81540 },
+  g5:  { label:"5등급",       limit:1208900,
+         night:[32490,44650,56360,62460,67240], short:60000, facility:81540 },
+  cog: { label:"인지지원등급", limit:676320,
+         night:[32490,44650,56360,56360,56360], short:null, facility:null }
+};
+
+const NIGHT_LABELS = ["3~6시간","6~8시간","8~10시간","10~13시간","13시간 초과"];
+
+const VISIT_CARE = [
+  ["30분 이상",17450],["60분 이상",25320],["90분 이상",34120],["120분 이상",43430],
+  ["150분 이상",50640],["180분 이상",57020],["210분 이상",63530],["240분 이상",70080]
+];
+const VISIT_NURSE = [["15~30분",42880],["30~60분",53770],["60분 이상",64690]];
+const VISIT_BATH  = [["차량 내",88990],["가정 내",80230],["차량 미이용",50100]];
+
+const TYPES = [
+  { key:"std",  label:"일반",        rate:0.15, sub:"재가 15% · 시설 20%" },
+  { key:"r40",  label:"감경 9%",     rate:0.09, sub:"40% 감경 · 시설 12%" },
+  { key:"r60",  label:"감경 6%",     rate:0.06, sub:"60% 감경 · 시설 8%" },
+  { key:"med",  label:"기초수급 0%", rate:0,    sub:"의료급여 수급자 면제" }
+];
+const FACILITY_RATE = { std:0.20, r40:0.12, r60:0.08, med:0 };
+
+const WELFARE = {
+  1:{ median:2564238, 별칭:"생계", v:[820556,1025695,1230834,1282119] },
+  2:{ median:4199292, v:[1343773,1679717,2015660,2099646] },
+  3:{ median:5359036, v:[1714892,2143614,2572337,2679518] },
+  4:{ median:6494738, v:[2078316,2597895,3117474,3247369] },
+  5:{ median:7556719, v:[2418150,3022688,3627225,3778360] },
+  6:{ median:8555952, v:[2737905,3422381,4106857,4277976] }
+};
+const CRIT = [
+  { name:"생계급여", pct:"32%", rate:0.32 },
+  { name:"의료급여", pct:"40%", rate:0.40 },
+  { name:"주거급여", pct:"48%", rate:0.48 },
+  { name:"교육급여", pct:"50%", rate:0.50 }
+];
+const MEDIAN_7 = 9515150, STEP_8 = 959198;
+
+/* =========================================================
+   상태
+   ========================================================= */
+const state = { grade:"g1", type:"std", amount:0, house:1, income:0 };
+
+/* =========================================================
+   유틸
+   ========================================================= */
+const won = n => Math.round(n).toLocaleString("ko-KR") + "원";
+const comma = n => Math.round(n).toLocaleString("ko-KR");
+const digitsOnly = s => (s || "").replace(/[^0-9]/g, "");
+
+function bindNumberInput(el, onValue){
+  el.addEventListener("input", () => {
+    const d = digitsOnly(el.value).replace(/^0+(?=\d)/,"").slice(0,10);
+    const n = d ? parseInt(d, 10) : 0;
+    el.value = d ? comma(n) : "";
+    onValue(n);
+  });
+  el.addEventListener("blur", () => {
+    const d = digitsOnly(el.value);
+    if (!d) el.value = "";
+  });
+}
+
+/* =========================================================
+   탭
+   ========================================================= */
+const tabLtc = document.getElementById("tab-ltc");
+const tabWel = document.getElementById("tab-welfare");
+const panelLtc = document.getElementById("panel-ltc");
+const panelWel = document.getElementById("panel-welfare");
+
+function selectTab(which){
+  const isLtc = which === "ltc";
+  tabLtc.setAttribute("aria-selected", String(isLtc));
+  tabWel.setAttribute("aria-selected", String(!isLtc));
+  panelLtc.classList.toggle("on", isLtc);
+  panelWel.classList.toggle("on", !isLtc);
+  minibar.style.display = isLtc ? "flex" : "none";
+  window.scrollTo({ top:0, behavior:"instant" in window ? "instant" : "auto" });
+}
+tabLtc.addEventListener("click", () => selectTab("ltc"));
+tabWel.addEventListener("click", () => selectTab("welfare"));
+
+/* =========================================================
+   탭1 — 칩 생성
+   ========================================================= */
+const gradeChips = document.getElementById("gradeChips");
+Object.keys(LTC).forEach(key => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "chip";
+  b.dataset.grade = key;
+  b.textContent = LTC[key].label;
+  b.setAttribute("aria-pressed", String(state.grade === key));
+  b.addEventListener("click", () => {
+    state.grade = key;
+    gradeChips.querySelectorAll(".chip").forEach(c =>
+      c.setAttribute("aria-pressed", String(c.dataset.grade === key)));
+    renderLtc(true);
+  });
+  gradeChips.appendChild(b);
+});
+// 6개를 3열로 고르게
+gradeChips.querySelectorAll(".chip").forEach(c => c.style.flex = "1 1 calc(33.333% - 6px)");
+
+const typeChips = document.getElementById("typeChips");
+TYPES.forEach(t => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "type";
+  b.dataset.type = t.key;
+  b.setAttribute("aria-pressed", String(state.type === t.key));
+  b.innerHTML = `<b>${t.label}</b><span>${t.sub}</span>`;
+  b.addEventListener("click", () => {
+    state.type = t.key;
+    typeChips.querySelectorAll(".type").forEach(c =>
+      c.setAttribute("aria-pressed", String(c.dataset.type === t.key)));
+    renderLtc(false);
+  });
+  typeChips.appendChild(b);
+});
+
+/* =========================================================
+   탭1 — 금액 입력
+   ========================================================= */
+const amountEl = document.getElementById("amount");
+const sliderEl = document.getElementById("slider");
+const limitText = document.getElementById("limitText");
+const usageText = document.getElementById("usageText");
+
+bindNumberInput(amountEl, n => { state.amount = n; renderLtc(false, "input"); });
+
+sliderEl.addEventListener("input", () => {
+  state.amount = parseInt(sliderEl.value, 10) || 0;
+  amountEl.value = state.amount ? comma(state.amount) : "";
+  renderLtc(false, "slider");
+});
+
+document.getElementById("fillBtn").addEventListener("click", () => {
+  state.amount = LTC[state.grade].limit;
+  amountEl.value = comma(state.amount);
+  renderLtc(false);
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  state.amount = 0;
+  amountEl.value = "";
+  renderLtc(false);
+});
+
+/* =========================================================
+   탭1 — 렌더
+   ========================================================= */
+const resultEl = document.getElementById("result");
+const minibar = document.getElementById("minibar");
+const mbLeft = document.getElementById("mbLeft");
+const mbRight = document.getElementById("mbRight");
+const summaryEl = document.getElementById("summary");
+const gradeTag = document.getElementById("gradeTag");
+
+function currentType(){ return TYPES.find(t => t.key === state.type); }
+
+function renderLtc(resetAmount, source){
+  const g = LTC[state.grade];
+  const t = currentType();
+  const limit = g.limit;
+
+  if (resetAmount && source !== "input" && source !== "slider"){
+    // 등급 변경: 금액을 새 한도에 맞춰 조정
+    if (state.amount > limit){ state.amount = limit; amountEl.value = comma(limit); }
+  }
+
+  // 슬라이더/문구
+  sliderEl.max = String(limit);
+  sliderEl.value = String(Math.min(state.amount, limit));
+  sliderEl.style.setProperty("--p", (limit ? Math.min(100, (state.amount / limit) * 100) : 0).toFixed(2) + "%");
+  limitText.textContent = comma(limit) + "원";
+  const pct = limit ? (state.amount / limit) * 100 : 0;
+  usageText.innerHTML = state.amount > limit
+    ? `<span class="warn">한도 초과 ${won(state.amount - limit)}</span>`
+    : `한도의 ${(Math.round(pct * 10) / 10).toFixed(pct >= 10 ? 0 : 1).replace(/\.0$/,"")}%`;
+  gradeTag.textContent = `${g.label} · ${t.label}`;
+
+  // 계산
+  const used = Math.min(state.amount, limit);
+  const over = Math.max(0, state.amount - limit);
+  const copay = Math.floor(used * t.rate);
+  const covered = used - copay;
+  const selfTotal = copay + over;
+  const remain = Math.max(0, limit - state.amount);
+  const fillPct = limit ? Math.min(100, (state.amount / limit) * 100) : 0;
+
+  mbLeft.textContent = `${g.label} · ${t.label}`;
+  minibar.classList.toggle("over", over > 0);
+  mbRight.innerHTML = over > 0
+    ? `납부 예상 <b>${comma(selfTotal)}원</b>`
+    : `본인부담 <b>${comma(copay)}원</b>`;
+
+  resultEl.classList.toggle("exceed", over > 0);
+  resultEl.innerHTML = `
+    <div class="rc-top">
+      <div>
+        <span class="rc-kicker">${g.label} 재가급여 월 한도액</span>
+        <strong class="rc-limit num">${won(limit)}</strong>
+      </div>
+      <span class="rc-tag">${t.label === "일반" ? "일반 15%" : t.label}</span>
+    </div>
+    <div class="bar${over > 0 ? " over" : ""}"><i style="width:${fillPct.toFixed(2)}%"></i></div>
+    <div class="bar-meta">
+      <span class="num">이용 ${comma(used)}원</span>
+      <span class="num">한도 ${comma(limit)}원</span>
+    </div>
+    <div class="rc-rows">
+      <div class="rrow">
+        <span class="k">이용 금액 <small>급여비용 기준</small></span>
+        <span class="v num">${won(state.amount)}</span>
+      </div>
+      <div class="rrow key">
+        <span class="k">본인부담 <small>${t.label === "기초수급 0%" ? "의료급여 수급자 면제" : "급여비용의 " + (t.rate * 100) + "%"}</small></span>
+        <span class="v num">${won(copay)}</span>
+      </div>
+      <div class="rrow">
+        <span class="k">공단부담 <small>${t.rate ? "급여비용의 " + Math.round((1 - t.rate) * 100) + "%" : "전액"}</small></span>
+        <span class="v num">${won(covered)}</span>
+      </div>
+      <div class="rrow ${over > 0 ? "bad" : "mute"}">
+        <span class="k">한도 초과 <small>초과분은 전액 본인부담</small></span>
+        <span class="v num">${won(over)}</span>
+      </div>
+      <div class="rrow ${remain === 0 ? "mute" : ""}">
+        <span class="k">잔여 한도</span>
+        <span class="v num">${won(remain)}</span>
+      </div>
+    </div>
+    <div class="note">
+      이번 달 실제 납부 예상 <b class="num">${won(selfTotal)}</b>${over > 0 ? " — 한도를 넘긴 " + won(over) + "은 감경·면제가 적용되지 않습니다." : ""}
+      <br>식비·상급침실료·이미용비 등 비급여는 위 금액에 포함되지 않습니다.
+    </div>
+  `;
+
+  renderSummary(g, t);
+}
+
+function renderSummary(g, t){
+  const rate = t.rate;
+  const cell = n => `<span class="c2 num">${comma(n)}</span><span class="c3 num">${comma(Math.floor(n * rate))}</span>`;
+  let html = "";
+
+  // 주야간보호 (선택 등급)
+  html += `<div class="tgroup"><h3>${g.label} 주야간보호 · 1일 <span>본인부담 ${Math.round(rate * 100)}%</span></h3>`;
+  html += `<div class="trow head"><span class="c1">이용 시간</span><span class="c2">급여비용</span><span class="c3">본인부담</span></div>`;
+  NIGHT_LABELS.forEach((lb, i) => {
+    html += `<div class="trow"><span class="c1">${lb}</span>${cell(g.night[i])}</div>`;
+  });
+  html += `</div>`;
+
+  // 단기보호 · 요양시설 (선택 등급)
+  if (g.short || g.facility){
+    const fr = FACILITY_RATE[t.key];
+    html += `<div class="tgroup"><h3>${g.label} 단기보호 · 요양시설 <span>요양시설 ${Math.round(fr*100)}%</span></h3>`;
+    html += `<div class="trow head"><span class="c1">1일 기준</span><span class="c2">급여비용</span><span class="c3">본인부담</span></div>`;
+    if (g.short) html += `<div class="trow"><span class="c1">단기보호</span>${cell(g.short)}</div>`;
+    if (g.facility){
+      html += `<div class="trow"><span class="c1">요양시설</span>`
+           +  `<span class="c2 num">${comma(g.facility)}</span>`
+           +  `<span class="c3 num">${comma(Math.floor(g.facility * fr))}</span></div>`;
+    }
+    html += `</div>`;
+  }
+
+  // 방문요양
+  html += `<div class="tgroup"><h3>방문요양 <span>1회 · 등급 공통</span></h3>`;
+  html += `<div class="trow head"><span class="c1">이용 시간</span><span class="c2">급여비용</span><span class="c3">본인부담</span></div>`;
+  VISIT_CARE.forEach(([lb, v]) => {
+    html += `<div class="trow"><span class="c1">${lb}</span>${cell(v)}</div>`;
+  });
+  html += `</div>`;
+
+  // 방문목욕 · 방문간호
+  html += `<div class="tgroup"><h3>방문목욕 · 방문간호 <span>1회</span></h3>`;
+  html += `<div class="trow head"><span class="c1">구분</span><span class="c2">급여비용</span><span class="c3">본인부담</span></div>`;
+  VISIT_BATH.forEach(([lb, v]) => {
+    html += `<div class="trow"><span class="c1">목욕 · ${lb}</span>${cell(v)}</div>`;
+  });
+  VISIT_NURSE.forEach(([lb, v]) => {
+    html += `<div class="trow"><span class="c1">간호 · ${lb}</span>${cell(v)}</div>`;
+  });
+  html += `</div>`;
+
+  // 기타
+  html += `<div class="tgroup"><h3>그 밖의 기준 <span>2026년</span></h3>`;
+  html += `<div class="trow single"><span class="c1">가족요양비 — <b>월 240,450원</b> 정액(섬·벽지·천재지변 등 사유 필요, 재가급여와 함께 이용 불가)</span></div>`;
+  html += `<div class="trow single"><span class="c1">복지용구 — 연 한도 <b>1,600,000원</b> (월 한도액과 별도, 본인부담 ${Math.round(rate*100)}%)</span></div>`;
+  html += `</div>`;
+
+  summaryEl.innerHTML = html;
+}
+
+/* =========================================================
+   탭2 — 가구원 수
+   ========================================================= */
+const houseChips = document.getElementById("houseChips");
+const medianEl = document.getElementById("median");
+const criteriaEl = document.getElementById("criteria");
+const judgeEl = document.getElementById("judge");
+const verdictEl = document.getElementById("verdict");
+const incomeEl = document.getElementById("income");
+const critNoteEl = document.getElementById("critNote");
+
+for (let i = 1; i <= 7; i++){
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "chip";
+  b.dataset.house = String(i);
+  b.textContent = i === 7 ? "7인이상" : i + "인";
+  b.setAttribute("aria-pressed", String(state.house === i));
+  b.addEventListener("click", () => {
+    state.house = i;
+    houseChips.querySelectorAll(".chip").forEach(c =>
+      c.setAttribute("aria-pressed", String(c.dataset.house === String(i))));
+    renderWelfare();
+  });
+  houseChips.appendChild(b);
+}
+houseChips.querySelectorAll(".chip").forEach(c => c.style.flex = "1 1 calc(25% - 6px)");
+houseChips.querySelector('[data-house="7"]').style.flex = "1 1 calc(50% - 6px)";
+
+bindNumberInput(incomeEl, n => { state.income = n; renderWelfare(); });
+
+function thresholdFor(house, idx){
+  if (house <= 6) return WELFARE[house].v[idx];
+  const base = idx === 0 ? 0.32 : idx === 1 ? 0.40 : idx === 2 ? 0.48 : 0.50;
+  return Math.round(MEDIAN_7 * base);
+}
+
+function renderWelfare(){
+  const h = state.house;
+  const is7 = h === 7;
+  const median = is7 ? MEDIAN_7 : WELFARE[h].median;
+
+  medianEl.innerHTML = comma(median) + '<em>원</em>' + (is7 ? ' <em style="font-size:11.5px">(7인 공표값)</em>' : "");
+
+  critNoteEl.style.display = is7 ? "block" : "none";
+  if (is7) critNoteEl.innerHTML = "7인 급여별 기준은 공표된 7인 중위소득(" + comma(MEDIAN_7) + "원)에 32·40·48·50%를 적용한 <b>계산값</b>입니다.";
+
+  criteriaEl.innerHTML = CRIT.map((c, i) => {
+    const v = thresholdFor(h, i);
+    return `<div class="wbox">
+      <div class="lbl">${c.name}<span class="pct">${c.pct}</span></div>
+      <div class="amt num">${comma(v)}원</div>
+    </div>`;
+  }).join("");
+
+  const income = state.income;
+  const rows = CRIT.map((c, i) => {
+    const v = thresholdFor(h, i);
+    const diff = v - income;
+    const ok = income > 0 && diff >= 0;
+    return { c, v, diff, ok };
+  });
+
+  // 가장 낮은(가장 엄격한) 기준부터 — 생계→의료→주거→교육 순서로 해당 여부 표시
+  judgeEl.innerHTML = rows.map(({ c, diff, ok }) => {
+    const label = ok
+      ? (diff === 0 ? "기준과 같음" : `${comma(diff)}원 여유`)
+      : `${comma(-diff)}원 초과`;
+    return `<div class="jrow${ok ? " hit" : ""}">
+      <span class="jk"><span class="mark ${ok ? "ok" : "no"}" aria-hidden="true">${ok ? "✓" : "–"}</span>${c.name}</span>
+      <span class="jv ${ok ? "ok" : ""} num">${label}</span>
+    </div>`;
+  }).join("");
+
+  if (income <= 0){
+    verdictEl.className = "verdict";
+    verdictEl.innerHTML = `소득인정액을 입력하면 급여별 해당 여부가 바로 표시됩니다.`;
+    return;
+  }
+
+  const hits = rows.filter(r => r.ok);
+  if (hits.length === 4){
+    const margin = rows[0].diff;
+    verdictEl.className = "verdict ok";
+    verdictEl.innerHTML = `생계급여 기준 이하입니다
+      <small>생계 · 의료 · 주거 · 교육급여 모두 신청 대상입니다. ${margin === 0 ? "생계급여 기준과 정확히 같습니다." : "생계급여 기준까지 " + comma(margin) + "원 여유가 있습니다."}</small>`;
+  } else if (hits.length > 0){
+    const low = hits[0];
+    const idxLow = rows.indexOf(low);
+    const prev = idxLow > 0 ? rows[idxLow - 1] : null;
+    verdictEl.className = "verdict ok";
+    verdictEl.innerHTML = `${low.c.name} 기준 이하입니다
+      <small>${hits.map(h2 => h2.c.name).join(" · ")} 신청 대상입니다.${prev ? " " + prev.c.name + " 기준(" + comma(prev.v) + "원)보다 " + comma(income - prev.v) + "원 많습니다." : ""}</small>`;
+  } else {
+    verdictEl.className = "verdict none";
+    const gap = income - rows[3].v;
+    verdictEl.innerHTML = `모든 급여 선정기준을 넘습니다
+      <small>가장 높은 교육급여 기준(50%)보다 ${comma(gap)}원 많습니다. 그래도 차상위·긴급복지 상담은 받아 볼 수 있습니다.</small>`;
+  }
+}
+
+/* =========================================================
+   시작
+   ========================================================= */
+renderLtc(false);
+renderWelfare();
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
